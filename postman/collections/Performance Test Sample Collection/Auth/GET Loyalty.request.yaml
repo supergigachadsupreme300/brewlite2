@@ -1,0 +1,10 @@
+$kind: http-request
+name: GET Loyalty
+order: 4000
+method: GET
+url: '{{baseUrl}}/auth/loyalty'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{authToken}}'

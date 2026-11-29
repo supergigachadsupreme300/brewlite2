@@ -1,0 +1,29 @@
+$kind: http-request
+name: POST Create Order
+order: 1000
+method: POST
+url: '{{baseUrl}}/orders'
+headers:
+  Content-Type: application/json
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{authToken}}'
+body:
+  type: json
+  content: |-
+    {
+        "customerName": "Test Customer",
+        "customerPhone": "0901234567",
+        "pickupType": "TAKEAWAY",
+        "paymentMethod": "MOMO",
+        "items": [
+            {
+                "productId": "prod-001",
+                "quantity": 1,
+                "size": "M",
+                "toppings": ["Milk Foam"]
+            }
+        ]
+    }

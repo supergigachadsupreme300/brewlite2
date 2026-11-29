@@ -1,6 +1,8 @@
 import {
   IsArray,
   IsEnum,
+  IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -17,11 +19,13 @@ export class CreateOrderItemDto {
   productId!: string;
 
   @IsNumber()
+  @IsInt()
   @Min(1)
   quantity!: number;
 
   @IsOptional()
   @IsString()
+  @IsIn(['S', 'M', 'L'])
   size?: 'S' | 'M' | 'L';
 
   @IsOptional()
@@ -68,6 +72,7 @@ export class CreateOrderDto {
 
   @IsOptional()
   @IsNumber()
+  @IsInt()
   @Min(0)
   redeemPoints?: number;
 }

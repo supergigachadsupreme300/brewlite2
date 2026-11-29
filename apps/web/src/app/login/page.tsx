@@ -47,6 +47,25 @@ export default function LoginPage() {
       if (data.accessToken) {
         window.localStorage.setItem('token', data.accessToken);
       }
+      if (data.user && data.user.id) {
+        window.localStorage.setItem('userId', data.user.id);
+        // Load cart from server for this user
+        try {
+          const res = await fetch(`${API_BASE_URL}/cart`, {
+            headers: { Authorization: `Bearer ${data.accessToken}` },
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            const items = Array.isArray(payload.items) ? payload.items : [];
+            window.localStorage.setItem(
+              `brewlite_cart_${data.user.id}`,
+              JSON.stringify(items),
+            );
+          }
+        } catch {
+          // ignore
+        }
+      }
       setSuccess(mode === 'login' ? 'Đăng nhập thành công!' : 'Đăng ký thành công!');
       setTimeout(() => router.push('/'), 800);
     } catch (err) {

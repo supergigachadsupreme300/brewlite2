@@ -18,6 +18,16 @@ export function Header({ searchKeyword, onSearchChange, cartCount = 0 }: HeaderP
   }, []);
 
   const handleLogout = () => {
+    try {
+      const userId = window.localStorage.getItem('userId');
+      if (userId) {
+        window.localStorage.removeItem(`brewlite_cart_${userId}`);
+      }
+      window.localStorage.removeItem('brewlite_cart');
+      window.localStorage.removeItem('userId');
+    } catch {
+      // ignore
+    }
     window.localStorage.removeItem('token');
     setIsLoggedIn(false);
     window.location.href = '/';

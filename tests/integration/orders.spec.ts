@@ -13,6 +13,7 @@ jest.setTimeout(60000);
 describe('Orders API (integration)', () => {
   let app: INestApplication;
   let token: string;
+  let adminToken: string;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -27,6 +28,11 @@ describe('Orders API (integration)', () => {
       .post('/auth/register')
       .send({ name: 'Order Tester', email: 'order-tester@example.com', password: 'secret123' });
     token = reg.body.accessToken;
+
+    const adminLogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'admin@brewlite.com', password: 'admin123' });
+    adminToken = adminLogin.body.accessToken;
   });
 
   afterAll(async () => {
@@ -78,7 +84,7 @@ describe('Orders API (integration)', () => {
   });
 
   it('GET /orders returns a list of orders', async () => {
-    const response = await request(app.getHttpServer()).get('/orders').set(auth());
+    const response = await request(app.getHttpServer()).get('/orders').set('Authorization', `Bearer ${adminToken}`);
     expect(response.status).toBe(200);
     expect(Array.isArray(response.body)).toBe(true);
   });
@@ -107,10 +113,10 @@ describe('Orders API (integration)', () => {
     expect(getRes.body.id).toBe(orderId);
     expect(getRes.body.tableNumber).toBe('Table 3');
 
-    // 3. Update status PENDING -> PAID
+    // 3. Update status PENDING -> PAID (admin)
     const patchRes = await request(app.getHttpServer())
       .patch(`/orders/${orderId}/status`)
-      .set(auth())
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ status: OrderStatus.PAID });
 
     expect(patchRes.status).toBe(200);

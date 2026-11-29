@@ -39,7 +39,7 @@ describe('OrdersController (Unit Tests)', () => {
       items: [{ productId: '1', quantity: 1 }],
     };
 
-    const req = { headers: { authorization: `Bearer ${token}` } };
+    const req = { headers: { authorization: `Bearer ${token}` }, user: authService.verifyToken(token) };
     const order = controller.create(dto, req as never);
     expect(order).toBeDefined();
     expect(order.customerName).toBe('Controller Test');
@@ -56,9 +56,12 @@ describe('OrdersController (Unit Tests)', () => {
       items: [{ productId: '2', quantity: 1 }],
     };
 
-    const req = { headers: { authorization: `Bearer ${token}` } };
+    const req = { headers: { authorization: `Bearer ${token}` }, user: authService.verifyToken(token) };
     const created = controller.create(dto, req as never);
-    const all = controller.findAll(req as never);
+    const adminToken = authService.login('admin@brewlite.com', 'admin123').accessToken;
+    const adminUser = authService.verifyToken(adminToken);
+    const adminReq = { headers: { authorization: `Bearer ${adminToken}` }, user: adminUser };
+    const all = controller.findAll(adminReq as never);
     expect(all.length).toBe(1);
 
     const single = controller.findOne(created.id, req as never);
@@ -74,7 +77,9 @@ describe('OrdersController (Unit Tests)', () => {
       items: [{ productId: '1', quantity: 1 }],
     };
 
-    const req = { headers: { authorization: `Bearer ${token}` } };
+    const adminToken = authService.login('admin@brewlite.com', 'admin123').accessToken;
+    const adminUser = authService.verifyToken(adminToken);
+    const req = { headers: { authorization: `Bearer ${adminToken}` }, user: adminUser };
     const created = controller.create(dto, req as never);
     const updated = controller.updateStatus(created.id, { status: OrderStatus.PAID }, req as never);
     expect(updated.status).toBe(OrderStatus.PAID);

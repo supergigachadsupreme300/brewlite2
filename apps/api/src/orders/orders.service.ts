@@ -15,6 +15,7 @@ import {
   PickupType,
 } from './order.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { PromosService } from '../promos/promos.service';
 
 @Injectable()
 export class OrdersService {
@@ -23,6 +24,7 @@ export class OrdersService {
   constructor(
     private readonly productsService: ProductsService,
     @Optional() private readonly authService?: AuthService,
+    @Optional() private readonly promosService?: PromosService,
   ) {
     if (process.env.NODE_ENV !== 'test') {
       this.seedOrders();
@@ -35,8 +37,16 @@ export class OrdersService {
     WELCOME: { type: 'fixed', value: 15000 },
   };
 
+  // Theo dõi mã giảm giá đã sử dụng theo từng người dùng (userId hoặc SĐT) để mỗi mã chỉ dùng 1 lần
+  private readonly usedPromos = new Map<string, Set<string>>();
+
   validatePromo(code: string): { type: 'fixed' | 'percent'; value: number; maxDiscount?: number } | null {
-    return this.promoCodes[code] ?? null;
+    if (this.promosService) {
+      const promo = this.promosService.validatePromo(code.toUpperCase());
+      if (!promo || this.promosService.isExpired(promo)) return null;
+      return { type: promo.type, value: promo.value, maxDiscount: promo.maxDiscount };
+    }
+    return this.promoCodes[code.toUpperCase()] ?? null;
   }
 
   private seedOrders(): void {
@@ -133,6 +143,10 @@ export class OrdersService {
         throw new BadRequestException('Số lượng mỗi món phải lớn hơn 0');
       }
 
+      if (itemDto.size && !['S', 'M', 'L'].includes(itemDto.size)) {
+        throw new BadRequestException('Size phải là S, M hoặc L');
+      }
+
       const product = this.productsService.findOne(itemDto.productId);
       if (!product) {
         throw new BadRequestException(
@@ -144,6 +158,10 @@ export class OrdersService {
         throw new BadRequestException(
           `Món "${product.name}" không đủ số lượng trong kho (còn ${product.stock}, yêu cầu ${itemDto.quantity})`
         );
+      }
+
+      if (!product.isAvailable) {
+        throw new BadRequestException(`Món "${product.name}" hiện không còn bán`);
       }
 
       const unitPrice = product.price;
@@ -163,6 +181,25 @@ export class OrdersService {
       });
     }
 
+    // 5a. Kiểm tra mã giảm giá hợp lệ và chưa được người dùng này sử dụng (trước khi trừ kho)
+    if (dto.promoCode) {
+      const code = dto.promoCode.trim().toUpperCase();
+      const promo = this.validatePromo(code);
+      if (!promo) {
+        // Kiểm tra xem mã có tồn tại nhưng hết hạn không
+        throw new BadRequestException('Mã giảm giá không hợp lệ hoặc đã hết hạn');
+      }
+      if (promo) {
+        const userKey = dto.userId || dto.customerPhone?.trim();
+        if (userKey) {
+          const used = this.usedPromos.get(userKey);
+          if (used && used.has(code)) {
+            throw new BadRequestException('Mã giảm giá này đã được bạn sử dụng trước đó');
+          }
+        }
+      }
+    }
+
     // 5. Trừ kho nguyên tử (stock decrement) trong bộ nhớ
     for (const itemDto of dto.items) {
       const product = this.productsService.findOne(itemDto.productId);
@@ -175,6 +212,10 @@ export class OrdersService {
     if (dto.promoCode) {
       const code = dto.promoCode.trim().toUpperCase();
       const promo = this.validatePromo(code);
+      if (!promo) {
+        // Kiểm tra xem mã có tồn tại nhưng hết hạn không
+        throw new BadRequestException('Mã giảm giá không hợp lệ hoặc đã hết hạn');
+      }
       if (promo) {
         if (promo.type === 'fixed') {
           discount = promo.value;
@@ -191,13 +232,25 @@ export class OrdersService {
     // 7. Đổi điểm thưởng (redeem loyalty points)
     let pointsRedeemed = 0;
     if (dto.redeemPoints && dto.redeemPoints > 0 && dto.userId) {
+      if (this.authService) {
+        const balance = this.authService.getLoyaltyPoints(dto.userId);
+        if (dto.redeemPoints > balance) {
+          throw new BadRequestException('Điểm thưởng không đủ để đổi');
+        }
+      }
       // 1 point = 1000 VND
       const maxRedeem = Math.floor(total / 1000);
       const redeem = Math.min(dto.redeemPoints, maxRedeem);
+      if (redeem <= 0) {
+        throw new BadRequestException('Số điểm đổi không hợp lệ');
+      }
       pointsRedeemed = redeem;
       discount += redeem * 1000;
       if (this.authService && dto.userId) {
-        this.authService.redeemLoyaltyPoints(dto.userId, redeem);
+        const ok = this.authService.redeemLoyaltyPoints(dto.userId, redeem);
+        if (!ok) {
+          throw new BadRequestException('Đổi điểm thưởng thất bại');
+        }
       }
     }
 
@@ -232,14 +285,30 @@ export class OrdersService {
       updatedAt: now,
     };
 
+    // Ghi nhận mã giảm giá đã sử dụng cho người dùng (mỗi mã chỉ 1 lần)
+    if (appliedPromo) {
+      const userKey = dto.userId || dto.customerPhone?.trim();
+      if (userKey) {
+        if (!this.usedPromos.has(userKey)) {
+          this.usedPromos.set(userKey, new Set());
+        }
+        this.usedPromos.get(userKey)!.add(appliedPromo);
+      }
+    }
+
     this.orders.push(order);
     return order;
   }
 
-  findAll(userId?: string): Order[] {
-    const filtered = userId
-      ? this.orders.filter((o) => !o.userId || o.userId === userId)
-      : this.orders;
+  findAll(userId?: string, isAdmin: boolean = true): Order[] {
+    let filtered = this.orders;
+    if (!isAdmin) {
+      if (userId) {
+        filtered = this.orders.filter((o) => o.userId === userId);
+      } else {
+        filtered = [];
+      }
+    }
     return [...filtered].sort((a, b) => {
       const diff =
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -248,19 +317,38 @@ export class OrdersService {
     });
   }
 
-  findOne(id: string, userId?: string): Order {
+  findOne(id: string, userId?: string, isAdmin: boolean = true): Order {
     const order = this.orders.find((o) => o.id === id);
     if (!order) {
       throw new NotFoundException(`Đơn hàng với mã "${id}" không tồn tại`);
     }
-    if (userId && order.userId && order.userId !== userId) {
+    if (!isAdmin && userId && order.userId && order.userId !== userId) {
       throw new ForbiddenException('Bạn không có quyền truy cập đơn hàng này');
     }
     return order;
   }
 
-  updateStatus(id: string, newStatus: OrderStatus, userId?: string): Order {
-    const order = this.findOne(id, userId);
+  updateStatus(id: string, newStatus: OrderStatus, userId?: string, isAdmin: boolean = true): Order {
+    const order = this.findOne(id, userId, isAdmin);
+
+    // Bảo vệ chuyển trạng thái: chỉ admin được sửa; user thường chỉ được hủy đơn của chính mình
+    // khi đơn đang ở trạng thái chờ thanh toán / đã thanh toán / thanh toán thất bại.
+    if (!isAdmin) {
+      if (newStatus !== OrderStatus.CANCELLED) {
+        throw new ForbiddenException('Bạn không có quyền thay đổi trạng thái đơn hàng');
+      }
+      if (!userId || order.userId !== userId) {
+        throw new ForbiddenException('Bạn không có quyền thay đổi trạng thái đơn hàng');
+      }
+      if (
+        order.status !== OrderStatus.PENDING &&
+        order.status !== OrderStatus.PAID &&
+        order.status !== OrderStatus.PAYMENT_FAILED
+      ) {
+        throw new ForbiddenException('Chỉ có thể hủy đơn khi đang chờ thanh toán / đã thanh toán / thanh toán thất bại');
+      }
+    }
+
     this.assertTransition(order.status, newStatus);
 
     // Nếu đơn hàng bị hủy khi đang PENDING hoặc PREPARING -> hoàn lại tồn kho
@@ -294,6 +382,12 @@ export class OrdersService {
    * Kiểm soát chặt chẽ các bước chuyển trạng thái hợp lệ
    */
   assertTransition(current: OrderStatus, next: OrderStatus): void {
+    if (!Object.values(OrderStatus).includes(current)) {
+      throw new BadRequestException(`Trạng thái hiện tại không hợp lệ: ${current}`);
+    }
+    if (!Object.values(OrderStatus).includes(next)) {
+      throw new BadRequestException(`Trạng thái đích không hợp lệ: ${next}`);
+    }
     const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
       [OrderStatus.PENDING]: [
         OrderStatus.PAID,
@@ -301,7 +395,7 @@ export class OrdersService {
         OrderStatus.CANCELLED,
       ],
       [OrderStatus.PAID]: [OrderStatus.PREPARING, OrderStatus.CANCELLED],
-      [OrderStatus.PREPARING]: [OrderStatus.READY, OrderStatus.CANCELLED],
+      [OrderStatus.PREPARING]: [OrderStatus.READY],
       [OrderStatus.READY]: [OrderStatus.COMPLETED],
       [OrderStatus.PAYMENT_FAILED]: [OrderStatus.PAID, OrderStatus.CANCELLED],
       [OrderStatus.COMPLETED]: [], // Trạng thái kết thúc

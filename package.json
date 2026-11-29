@@ -11,7 +11,8 @@
     "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
     "lint": "npm run lint --workspace @brewlite/web && npm run lint --workspace @brewlite/api",
     "test": "npx --prefix apps/api jest --config jest.config.js",
-    "build": "npm run build --workspace @brewlite/web && npm run build --workspace @brewlite/api"
+    "build": "npm run build --workspace @brewlite/web && npm run build --workspace @brewlite/api",
+    "perf": "node scripts/api-perf-test.js"
   },
   "devDependencies": {
     "concurrently": "9.0.1"

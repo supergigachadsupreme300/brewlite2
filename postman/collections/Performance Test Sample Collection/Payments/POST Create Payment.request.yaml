@@ -1,0 +1,21 @@
+$kind: http-request
+name: POST Create Payment
+order: 1000
+method: POST
+url: '{{baseUrl}}/payments'
+headers:
+  Content-Type: application/json
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{authToken}}'
+body:
+  type: json
+  content: |-
+    {
+        "orderId": "your-order-id",
+        "method": "MOMO",
+        "idempotencyKey": "pay-test-00000001",
+        "mockOutcome": "SUCCESS"
+    }

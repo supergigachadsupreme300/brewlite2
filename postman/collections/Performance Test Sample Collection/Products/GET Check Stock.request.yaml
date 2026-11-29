@@ -1,0 +1,8 @@
+$kind: http-request
+name: GET Check Stock
+order: 3000
+method: GET
+url: '{{baseUrl}}/products/prod-001/check-stock?quantity=1'
+queryParams:
+  - key: quantity
+    value: '1'

@@ -18,8 +18,7 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
   const [error, setError] = useState<string | null>(null);
 
   const [size, setSize] = useState<'S' | 'M' | 'L'>('M');
-  const [ice, setIce] = useState('100%');
-  const [sugar, setSugar] = useState('100%');
+
   const [toppings, setToppings] = useState<string[]>([]);
   const [quantity, setQuantity] = useState<number>(1);
   const [added, setAdded] = useState<boolean>(false);
@@ -108,25 +107,28 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
+    if (quantity > product.stock) return;
     try {
-      const stored = window.localStorage.getItem('brewlite_cart');
-      const cart: Array<{
-        productId: string;
-        name: string;
-        price: number;
-        quantity: number;
-        size: 'S' | 'M' | 'L';
-        sugar: string;
-        ice: string;
-        toppings?: string[];
-      }> = stored ? JSON.parse(stored) : [];
+      const userId = window.localStorage.getItem('userId');
+      const cartKey = userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
+      const stored = window.localStorage.getItem(cartKey);
+      const cart: any[] = stored ? JSON.parse(stored) : [];
+      const existingQty = cart
+        .filter(
+          (item) =>
+            item.productId === product.id &&
+            item.size === size &&
+            JSON.stringify(item.toppings ?? []) === JSON.stringify(toppings),
+        )
+        .reduce((sum: number, item: any) => sum + (item.quantity ?? 0), 0);
+      if (existingQty + quantity > product.stock) {
+        return;
+      }
 
       const existingIndex = cart.findIndex(
         (item) =>
           item.productId === product.id &&
           item.size === size &&
-          item.sugar === sugar &&
-          item.ice === ice &&
           JSON.stringify(item.toppings ?? []) === JSON.stringify(toppings),
       );
       if (existingIndex >= 0) {
@@ -138,12 +140,19 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
           price: finalPrice,
           quantity,
           size,
-          sugar,
-          ice,
           toppings: toppings.length ? [...toppings] : undefined,
         });
       }
-      window.localStorage.setItem('brewlite_cart', JSON.stringify(cart));
+      window.localStorage.setItem(cartKey, JSON.stringify(cart));
+      // Sync to server if logged in
+      const token = window.localStorage.getItem('token');
+      if (token) {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ items: cart }),
+        }).catch(() => {});
+      }
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
     } catch {
@@ -270,54 +279,6 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
                   </div>
                 </button>
               ))}
-            </div>
-          </div>
-
-          {/* Sweetness & Ice */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div>
-              <label style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.375rem' }}>
-                MỨC ĐƯỜNG
-              </label>
-              <select
-                value={sugar}
-                onChange={(e) => setSugar(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.5rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border)',
-                  backgroundColor: '#fff',
-                  fontSize: '0.8125rem',
-                }}
-              >
-                <option value="100%">100% đường (Chuẩn)</option>
-                <option value="70%">70% đường</option>
-                <option value="50%">50% đường</option>
-                <option value="0%">Không đường</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.375rem' }}>
-                LƯỢNG ĐÁ
-              </label>
-              <select
-                value={ice}
-                onChange={(e) => setIce(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.5rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border)',
-                  backgroundColor: '#fff',
-                  fontSize: '0.8125rem',
-                }}
-              >
-                <option value="100%">100% đá (Chuẩn)</option>
-                <option value="50%">Ít đá</option>
-                <option value="0%">Không đá</option>
-              </select>
             </div>
           </div>
 

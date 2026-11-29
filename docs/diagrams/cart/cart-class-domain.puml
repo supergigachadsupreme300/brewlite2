@@ -26,7 +26,7 @@ class Product {
 
 class Cart {
   +id: String
-  +clientId: String
+  +userId: String
   +createdAt: DateTime
   +updatedAt: DateTime
 }
@@ -99,6 +99,7 @@ class LoyaltyTransaction {
 }
 
 User "1" -- "0..*" Order : places
+User "1" -- "0..1" Cart : has
 Order "1" *-- "1..*" OrderItem : contains
 Product "1" -- "0..*" OrderItem : referenced by
 

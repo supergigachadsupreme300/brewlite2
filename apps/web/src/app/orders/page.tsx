@@ -133,7 +133,7 @@ export default function OrderHistoryPage() {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/orders`, {
+      const response = await fetch(`${API_BASE_URL}/orders/mine`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.status === 401) {

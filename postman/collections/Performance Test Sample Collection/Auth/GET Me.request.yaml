@@ -1,0 +1,10 @@
+$kind: http-request
+name: GET Me
+order: 3000
+method: GET
+url: '{{baseUrl}}/auth/me'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{authToken}}'

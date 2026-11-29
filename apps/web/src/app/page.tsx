@@ -105,7 +105,9 @@ export default function MenuPage() {
   // Đọc số lượng giỏ hàng từ localStorage (đồng bộ với phần Cart của teammate)
   useEffect(() => {
     try {
-      const storedCart = window.localStorage.getItem('brewlite_cart');
+      const userId = window.localStorage.getItem('userId');
+     const cartKey = userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
+     const storedCart = window.localStorage.getItem(cartKey);
       if (storedCart) {
         const parsed = JSON.parse(storedCart);
         if (Array.isArray(parsed)) {

@@ -13,6 +13,7 @@ import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RedeemPointsDto } from './dto/redeem-points.dto';
 
 @Controller('auth')
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
@@ -47,7 +48,7 @@ export class AuthController {
   @Post('loyalty/redeem')
   @UseGuards(AuthGuard)
   @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
-  redeem(@Body() body: { points: number }, @Req() req: { user: { id: string } }) {
+  redeem(@Body() body: RedeemPointsDto, @Req() req: { user: { id: string } }) {
     const ok = this.authService.redeemLoyaltyPoints(req.user.id, body.points);
     if (!ok) {
       throw new BadRequestException('Không đủ điểm để đổi');

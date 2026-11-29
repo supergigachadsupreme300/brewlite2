@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   readCart as readCartLib,
   writeCart as writeCartLib,
+  getCurrentUserId,
   updateQuantity as updateQuantityLib,
   removeItem as removeItemLib,
   clearCart as clearCartLib,
@@ -18,14 +19,45 @@ export default function CartPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setCart(readCartLib(window.localStorage));
-    setLoaded(true);
+    const userId = getCurrentUserId();
+    const token = window.localStorage.getItem('token');
+    const load = async () => {
+      if (token) {
+        try {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            const items = Array.isArray(payload.items) ? payload.items : [];
+            writeCartLib(window.localStorage, items, userId);
+            setCart(items);
+            setLoaded(true);
+            return;
+          }
+        } catch {}
+      }
+      setCart(readCartLib(window.localStorage, userId));
+      setLoaded(true);
+    };
+    load();
   }, []);
+
+  const syncServer = (items: any[]) => {
+    const token = window.localStorage.getItem('token');
+    if (!token) return;
+    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ items }),
+    }).catch(() => {});
+  };
 
   const updateQuantity = useCallback((index: number, delta: number) => {
     setCart((prev) => {
       const next = updateQuantityLib(prev, index, delta);
-      writeCartLib(window.localStorage, next);
+      writeCartLib(window.localStorage, next, getCurrentUserId());
+      syncServer(next);
       return next;
     });
   }, []);
@@ -33,14 +65,22 @@ export default function CartPage() {
   const removeItem = useCallback((index: number) => {
     setCart((prev) => {
       const next = removeItemLib(prev, index);
-      writeCartLib(window.localStorage, next);
+      writeCartLib(window.localStorage, next, getCurrentUserId());
+      syncServer(next);
       return next;
     });
   }, []);
 
   const clearCart = useCallback(() => {
     setCart(clearCartLib());
-    writeCartLib(window.localStorage, []);
+    writeCartLib(window.localStorage, [], getCurrentUserId());
+    const token = window.localStorage.getItem('token');
+    if (token) {
+      fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
   }, []);
 
   const subtotal = subtotalLib(cart);
@@ -138,8 +178,6 @@ export default function CartPage() {
                     <strong style={{ fontSize: '0.95rem' }}>{item.name}</strong>
                     <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '0.25rem' }}>
                       Size {item.size || 'M'}
-                      {item.sugar ? ` • Đường ${item.sugar}` : ''}
-                      {item.ice ? ` • Đá ${item.ice}` : ''}
                       {item.toppings && item.toppings.length
                         ? ` • Topping: ${item.toppings.join(', ')}`
                         : ''}

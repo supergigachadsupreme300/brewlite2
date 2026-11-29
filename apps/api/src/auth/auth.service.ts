@@ -51,7 +51,7 @@ export class AuthService {
     const hash = bcrypt.hashSync(adminPassword, 10);
 
     this.users.push({
-      id: `user-admin-${randomBytes(4).toString('hex')}`,
+      id: process.env.ADMIN_ID ?? 'admin-user-id',
       name: adminName,
       email: adminEmail,
       role: 'ADMIN',
@@ -161,6 +161,7 @@ export class AuthService {
   addLoyaltyPoints(userId: string, points: number, reason: string): void {
     const user = this.users.find((u) => u.id === userId);
     if (!user) return;
+    if (!Number.isInteger(points)) return;
     user.loyaltyPoints += points;
     this.loyaltyTransactions.push({
       id: `lt-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -178,6 +179,7 @@ export class AuthService {
   }
 
   redeemLoyaltyPoints(userId: string, points: number): boolean {
+    if (!Number.isInteger(points) || points <= 0) return false;
     const user = this.users.find((u) => u.id === userId);
     if (!user || user.loyaltyPoints < points) return false;
     user.loyaltyPoints -= points;

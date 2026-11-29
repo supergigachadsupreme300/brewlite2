@@ -32,7 +32,8 @@ export class PaymentsService {
       );
     }
 
-    const existingPayment = this.paymentsByKey.get(input.idempotencyKey);
+    const compositeKey = `${userId || 'anon'}:${input.orderId}:${input.idempotencyKey}`;
+    const existingPayment = this.paymentsByKey.get(compositeKey);
     if (existingPayment) {
       if (
         existingPayment.orderId !== input.orderId ||
@@ -45,6 +46,10 @@ export class PaymentsService {
       }
 
       return { ...existingPayment };
+    }
+
+    if (Number(order.total) <= 0) {
+      throw new ConflictException('Đơn hàng có tổng tiền không hợp lệ');
     }
 
     if (
@@ -81,7 +86,7 @@ export class PaymentsService {
     };
 
     this.nextPaymentId += 1;
-    this.paymentsByKey.set(input.idempotencyKey, payment);
+    this.paymentsByKey.set(compositeKey, payment);
 
     return { ...payment };
   }

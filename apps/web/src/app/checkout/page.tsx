@@ -69,10 +69,15 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const getCartKey = () => {
+    const userId = typeof window !== 'undefined' ? localStorage.getItem('userId') : null;
+    return userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
+  };
+
   // Lấy giỏ hàng từ bộ nhớ trình duyệt
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('brewlite_cart');
+      const stored = localStorage.getItem(getCartKey());
       if (stored) {
         const parsed = JSON.parse(stored) as CartItem[];
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -113,8 +118,16 @@ export default function CheckoutPage() {
         })
         .filter(Boolean) as CartItem[];
       try {
-        localStorage.setItem('brewlite_cart', JSON.stringify(next));
+        localStorage.setItem(getCartKey(), JSON.stringify(next));
       } catch {}
+      const token = localStorage.getItem('token');
+      if (token) {
+        fetch(`${API_BASE_URL}/cart`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ items: next }),
+        }).catch(() => {});
+      }
       return next;
     });
   };
@@ -123,8 +136,16 @@ export default function CheckoutPage() {
     setCart((prev) => {
       const next = prev.filter((item) => item.productId !== productId);
       try {
-        localStorage.setItem('brewlite_cart', JSON.stringify(next));
+        localStorage.setItem(getCartKey(), JSON.stringify(next));
       } catch {}
+      const token = localStorage.getItem('token');
+      if (token) {
+        fetch(`${API_BASE_URL}/cart`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ items: next }),
+        }).catch(() => {});
+      }
       return next;
     });
   };
@@ -132,8 +153,16 @@ export default function CheckoutPage() {
   const loadSampleCart = () => {
     setCart(SAMPLE_ITEMS);
     try {
-      localStorage.setItem('brewlite_cart', JSON.stringify(SAMPLE_ITEMS));
+      localStorage.setItem(getCartKey(), JSON.stringify(SAMPLE_ITEMS));
     } catch {}
+    const token = localStorage.getItem('token');
+    if (token) {
+      fetch(`${API_BASE_URL}/cart`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ items: SAMPLE_ITEMS }),
+      }).catch(() => {});
+    }
   };
 
   const handleApplyPromo = () => {
@@ -208,8 +237,16 @@ export default function CheckoutPage() {
       }
 
       try {
-        localStorage.removeItem('brewlite_cart');
+        localStorage.removeItem(getCartKey());
       } catch {}
+      // Clear server cart too
+      const authToken = localStorage.getItem('token');
+      if (authToken) {
+        fetch(`${API_BASE_URL}/cart`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${authToken}` },
+        }).catch(() => {});
+      }
 
       router.push(`/orders/${data.id}`);
     } catch (err) {

@@ -1,0 +1,10 @@
+$kind: http-request
+name: GET All Orders
+order: 2000
+method: GET
+url: '{{baseUrl}}/orders'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{authToken}}'

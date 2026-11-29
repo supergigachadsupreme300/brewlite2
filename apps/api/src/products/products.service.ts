@@ -160,6 +160,9 @@ export class ProductsService {
 
   checkStock(id: string, quantity: number): { available: boolean; stock: number } {
     const product = this.findOne(id);
+    if (quantity <= 0) {
+      return { available: false, stock: product.stock };
+    }
     return {
       available: product.stock >= quantity && product.stock > 0,
       stock: product.stock,

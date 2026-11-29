@@ -8,6 +8,7 @@ jest.setTimeout(60000);
 describe('E2E: Menu -> Order -> Payment -> Confirmation', () => {
   let app: INestApplication;
   let token: string;
+  let adminToken: string;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -27,6 +28,11 @@ describe('E2E: Menu -> Order -> Payment -> Confirmation', () => {
       .post('/auth/register')
       .send({ name: 'E2E User', email: 'e2e@example.com', password: 'secret123' });
     token = reg.body.accessToken;
+
+    const adminLogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'admin@brewlite.com', password: 'admin123' });
+    adminToken = adminLogin.body.accessToken;
   });
 
   afterAll(async () => {
@@ -111,7 +117,7 @@ describe('E2E: Menu -> Order -> Payment -> Confirmation', () => {
     const orderId = (global as any).__e2eOrderId;
     const res = await request(app.getHttpServer())
       .get('/orders')
-      .set(auth())
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);

@@ -1,8 +1,9 @@
-import { IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator';
 import { ProductCategory } from '../entities/product.entity';
 
 export class UpdateProductDto {
   @IsString()
+  @IsNotEmpty()
   @IsOptional()
   name?: string;
 
