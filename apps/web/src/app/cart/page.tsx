@@ -29,7 +29,19 @@ export default function CartPage() {
           });
           if (res.ok) {
             const payload = await res.json();
-            const items = Array.isArray(payload.items) ? payload.items : [];
+            let items = Array.isArray(payload.items) ? payload.items : [];
+            // If server empty but local has items, migrate local to server
+            const localItems = readCartLib(window.localStorage, userId);
+            if (items.length === 0 && localItems.length > 0) {
+              items = localItems;
+              try {
+                await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({ items }),
+                });
+              } catch {}
+            }
             writeCartLib(window.localStorage, items, userId);
             setCart(items);
             setLoaded(true);

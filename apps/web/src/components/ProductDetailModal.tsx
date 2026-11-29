@@ -105,7 +105,7 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
   );
   const finalPrice = product.price + sizeSurcharge + toppingSurcharge;
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (isOutOfStock) return;
     if (quantity > product.stock) return;
     try {
@@ -147,11 +147,15 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
       // Sync to server if logged in
       const token = window.localStorage.getItem('token');
       if (token) {
-        fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ items: cart }),
-        }).catch(() => {});
+        try {
+          await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ items: cart }),
+          });
+        } catch {
+          // ignore
+        }
       }
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);

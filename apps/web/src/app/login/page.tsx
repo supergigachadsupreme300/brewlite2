@@ -49,19 +49,57 @@ export default function LoginPage() {
       }
       if (data.user && data.user.id) {
         window.localStorage.setItem('userId', data.user.id);
-        // Load cart from server for this user
+        // Load cart from server for this user, merge with local anonymous cart
         try {
           const res = await fetch(`${API_BASE_URL}/cart`, {
             headers: { Authorization: `Bearer ${data.accessToken}` },
           });
+          let serverItems: any[] = [];
           if (res.ok) {
             const payload = await res.json();
-            const items = Array.isArray(payload.items) ? payload.items : [];
-            window.localStorage.setItem(
-              `brewlite_cart_${data.user.id}`,
-              JSON.stringify(items),
-            );
+            serverItems = Array.isArray(payload.items) ? payload.items : [];
           }
+          // Merge with anonymous local cart if any
+          let localItems: any[] = [];
+          try {
+            const raw = window.localStorage.getItem('brewlite_cart');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) localItems = parsed;
+            }
+          } catch {}
+          // Merge: combine, dedup by productId+size+toppings
+          const merged: any[] = [...serverItems];
+          for (const li of localItems) {
+            const idx = merged.findIndex(
+              (m) =>
+                m.productId === li.productId &&
+                m.size === li.size &&
+                JSON.stringify(m.toppings ?? []) === JSON.stringify(li.toppings ?? []),
+            );
+            if (idx >= 0) {
+              merged[idx].quantity = (merged[idx].quantity ?? 0) + (li.quantity ?? 0);
+            } else {
+              merged.push(li);
+            }
+          }
+          window.localStorage.setItem(
+            `brewlite_cart_${data.user.id}`,
+            JSON.stringify(merged),
+          );
+          // Clear anonymous cart after migration
+          window.localStorage.removeItem('brewlite_cart');
+          // Persist merged cart to server
+          try {
+            await fetch(`${API_BASE_URL}/cart`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${data.accessToken}`,
+              },
+              body: JSON.stringify({ items: merged }),
+            });
+          } catch {}
         } catch {
           // ignore
         }
