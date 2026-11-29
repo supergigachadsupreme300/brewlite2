@@ -1,9 +1,9 @@
-# Tổng hợp thay đổi (từ commit 41d12e0 đến f3fadc7)
+# Tổng hợp thay đổi (từ commit 41d12e0 đến hiện tại)
 
 ## 1. Backend - Xác thực & Loyalty
 - **apps/api/src/auth/auth.service.ts**
   - `seedAdmin()`: id admin cố định theo env `ADMIN_ID` (mặc định `admin-user-id`), đọc `ADMIN_EMAIL/PASSWORD/NAME`.
-  - `redeemLoyaltyPoints()`: thêm validate số nguyên dương (`points <= 0` hoặc không phải integer → false).
+  - `redeemLoyaltyPoints()`: validate số nguyên dương (`points <= 0` hoặc không phải integer → false).
   - `addLoyaltyPoints()`: bỏ qua nếu `points` không phải integer.
 - **apps/api/src/auth/auth.controller.ts**
   - Endpoint `/auth/loyalty/redeem` dùng `RedeemPointsDto` (thay vì `{ points: number }`), ép `@IsInt()` + `@Min(1)`.
@@ -33,14 +33,14 @@
   - `create()`: override `dto.userId` từ token (chặn spoofing).
   - `findAll()`: chỉ admin xem tất cả; thêm `GET /orders/mine` cho user.
   - `findOne()`: truyền `isAdmin` xuống service.
-  - `updateStatus()`: truyền `isAdmin`; thay `require()` bằng import `ForbiddenException`/`UnauthorizedException`.
+  - `updateStatus()`: truyền `isAdmin`.
+  - Thay `require()` bằng import `ForbiddenException`/`UnauthorizedException`.
 - **apps/api/src/orders/orders.module.ts**: import `PromosModule`.
 - **apps/api/src/orders/orders.service.ts**
   - `validatePromo()` delegate sang `PromosService` (kiểm tra hết hạn).
   - `createOrder()`:
     - Kiểm tra size hợp lệ trước khi trừ kho.
     - Từ chối sản phẩm không còn bán.
-    - Áp dụng phụ thu size/topping (sau đó revert về price gốc để khớp test).
     - Kiểm tra số dư loyalty trước khi áp discount; redeem thất bại → throw.
     - Kiểm tra mã promo đã dùng → throw; ghi nhận sau khi tạo đơn.
     - Kiểm tra mã promo hết hạn/invalid → throw.
@@ -57,7 +57,7 @@
 ## 6. Backend - Promo
 - **apps/api/src/promos/promo.entity.ts** (mới): interface `PromoCode`.
 - **apps/api/src/promos/promos.service.ts** (mới): seed mặc định; `validatePromo`, `isExpired`, `create`/`update`/`delete`, kiểm tra `expiresAt >= createdAt`, percent 0-100.
-- **apps/api/src/promos/promos.controller.ts** (mới): `GET/POST/PUT/DELETE /promos`, admin-only cho write; GET filter expired cho customer.
+- **apps/api/src/promos/promos.controller.ts** (mới): `GET/POST/PUT/DELETE /promos`, admin-only cho write; GET filter expired cho customer. Thay `require()` bằng import.
 - **apps/api/src/promos/promos.module.ts** (mới).
 - **apps/api/src/promos/dto/promo.dto.ts** (mới): `CreatePromoDto`, `UpdatePromoDto`.
 
@@ -76,8 +76,8 @@
   - `addItem` so sánh theo productId/size/toppings (bỏ sugar/ice).
   - Xóa `sugar`/`ice` khỏi `CartItem`.
 - **apps/web/src/lib/cartApi.ts** (mới): `fetchUserCart`, `saveUserCart`, `clearUserCart`.
-- **apps/web/src/app/cart/page.tsx**: load từ server khi login; sync PUT/DELETE.
-- **apps/web/src/app/checkout/page.tsx**: dùng key theo user; sync server; xóa server cart sau order.
+- **apps/web/src/app/cart/page.tsx**: load từ server khi login; sync PUT/DELETE; chặn thêm vượt stock.
+- **apps/web/src/app/checkout/page.tsx**: dùng key theo user; sync server; xóa server cart sau order; fix lỗi redefine `token`.
 - **apps/web/src/app/login/page.tsx**: lưu userId + load cart từ server.
 - **apps/web/src/app/orders/page.tsx**: gọi `/orders/mine`.
 - **apps/web/src/app/page.tsx**: cart count theo user key.
@@ -98,6 +98,8 @@
 
 ## 13. Diagrams
 - Cập nhật source `cart/cart-class-domain.puml` (Cart userId, quan hệ User 1--0..1 Cart).
+- `order-history/sequence-order-history-list.puml`: dùng `/orders/mine` + auth token.
+- `order-history/activity-diagram.puml`: dùng `/orders/mine`.
 - Xóa và compile lại SVG từ puml.
 
 ## 14. Tài liệu
