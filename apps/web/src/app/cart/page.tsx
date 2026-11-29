@@ -21,10 +21,37 @@ export default function CartPage() {
   useEffect(() => {
     const userId = getCurrentUserId();
     const token = window.localStorage.getItem('token');
+    const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
     const load = async () => {
+      // Fetch product catalog to enrich cart items with name/price
+      let productMap: Record<string, any> = {};
+      try {
+        const pres = await fetch(`${API}/products`);
+        if (pres.ok) {
+          const prods = await pres.json();
+          if (Array.isArray(prods)) {
+            for (const p of prods) productMap[p.id] = p;
+          }
+        }
+      } catch {}
+
+      const enrich = (it: any): any => {
+        const p = productMap[it.productId];
+        const sizeSurcharge = it.size === 'L' ? 8000 : it.size === 'M' ? 4000 : 0;
+        const price = p ? p.price + sizeSurcharge : (it.price ?? 0);
+        return {
+          productId: it.productId,
+          name: p ? p.name : (it.name ?? it.productId),
+          price,
+          quantity: it.quantity,
+          size: it.size || 'M',
+          toppings: it.toppings,
+        };
+      };
+
       if (token) {
         try {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+          const res = await fetch(`${API}/cart`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (res.ok) {
@@ -35,12 +62,17 @@ export default function CartPage() {
             if (items.length === 0 && localItems.length > 0) {
               items = localItems;
               try {
-                await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+                await fetch(`${API}/cart`, {
                   method: 'PUT',
                   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                   body: JSON.stringify({ items }),
                 });
               } catch {}
+            } else {
+              items = items.map(enrich);
+            }
+            if (items.length > 0 && !items[0].name) {
+              items = items.map(enrich);
             }
             writeCartLib(window.localStorage, items, userId);
             setCart(items);
@@ -49,7 +81,8 @@ export default function CartPage() {
           }
         } catch {}
       }
-      setCart(readCartLib(window.localStorage, userId));
+      const local = readCartLib(window.localStorage, userId).map(enrich);
+      setCart(local);
       setLoaded(true);
     };
     load();
