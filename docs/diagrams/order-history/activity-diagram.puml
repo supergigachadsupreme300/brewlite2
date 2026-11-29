@@ -14,7 +14,7 @@ start
 ' Tải danh sách và cho phép thử lại khi tải thất bại
 repeat
   |Order History Service|
-  :Gửi yêu cầu GET /orders;
+  :Gửi yêu cầu GET /orders/mine;
 
   if (API trả về dữ liệu thành công?) then (Có)
     :Đọc dữ liệu mock từ localStorage;
