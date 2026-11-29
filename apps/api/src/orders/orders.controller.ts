@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Patch,
   Post,
   Req,
+  UnauthorizedException,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -31,7 +33,7 @@ export class OrdersController {
   @Get()
   findAll(@Req() req?: { user?: { id: string; role?: string } }) {
     if (req?.user?.role !== 'ADMIN') {
-      throw new (require('@nestjs/common').ForbiddenException)('Chỉ admin mới được xem tất cả đơn hàng');
+      throw new ForbiddenException('Chỉ admin mới được xem tất cả đơn hàng');
     }
     return this.ordersService.findAll(req?.user?.id, true);
   }
@@ -39,7 +41,7 @@ export class OrdersController {
   @Get('mine')
   findMine(@Req() req?: { user?: { id: string } }) {
     if (!req?.user?.id) {
-      throw new (require('@nestjs/common').UnauthorizedException)('Thiếu token xác thực');
+      throw new UnauthorizedException('Thiếu token xác thực');
     }
     return this.ordersService.findAll(req.user.id, false);
   }
