@@ -26,7 +26,7 @@ loop Lần đầu tải danh sách hoặc sau mỗi lần khách hàng yêu cầ
   Hook -> Service: getOrders()
   activate Service
 
-  Service -> API: GET /orders
+  Service -> API: GET /orders/mine (Authorization: Bearer token)
   activate API
 
   alt API trả về dữ liệu thành công
