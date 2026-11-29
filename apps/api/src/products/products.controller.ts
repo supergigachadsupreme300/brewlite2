@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
   UsePipes,
@@ -44,6 +45,16 @@ export class ProductsController {
   @UseGuards(AdminGuard)
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   update(
+    @Param('id') id: string,
+    @Body() updateProductDto: UpdateProductDto,
+  ): Product {
+    return this.productsService.update(id, updateProductDto);
+  }
+
+  @Put(':id')
+  @UseGuards(AdminGuard)
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  updatePut(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
   ): Product {
