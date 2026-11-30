@@ -107,6 +107,15 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
   const finalPrice = product.price + sizeSurcharge + toppingSurcharge;
 
   const handleAddToCart = async () => {
+    const token = window.localStorage.getItem('token');
+    if (!token) {
+      setAddError('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
+      // Redirect to login after short delay
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 1200);
+      return;
+    }
     if (isOutOfStock) {
       setAddError('Sản phẩm đã hết hàng.');
       return;
@@ -157,12 +166,12 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
         window.dispatchEvent(new Event('cart-updated'));
       } catch {}
       // Sync to server if logged in
-      const token = window.localStorage.getItem('token');
-      if (token) {
+      const authToken = window.localStorage.getItem('token');
+      if (authToken) {
         try {
           await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
             body: JSON.stringify({ items: cart }),
           });
         } catch {
