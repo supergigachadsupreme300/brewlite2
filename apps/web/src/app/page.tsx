@@ -145,6 +145,9 @@ export default function MenuPage() {
       })
       .catch(() => {
         // API chưa chạy: giữ danh sách rỗng
+      })
+      .finally(() => {
+        setLoading(false);
       });
   }, []);
 
