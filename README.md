@@ -181,6 +181,23 @@ docker compose down -v
 - Required for: placing orders, viewing order history, payments.
 - Menu and product detail remain public.
 
+## Test accounts (seeded)
+
+On startup the API seeds the following accounts (override via env `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`):
+
+| Role | Email | Password | Notes |
+|------|-------|----------|-------|
+| Admin | `admin@brewlite.com` | `admin123` | Full admin rights (manage products, orders, promos) |
+| Customer | `customer@brewlite.com` | `customer123` | Seeded with 7 orders covering all statuses |
+
+The customer account comes with orders in every state for testing the order state machine:
+`PENDING`, `PAID`, `PREPARING`, `READY`, `COMPLETED`, `PAYMENT_FAILED`, `CANCELLED`.
+
+Admin token for API testing (long-lived, see `.env` `ADMIN_TOKEN`):
+```
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi11c2VyLWlkIiwiZW1haWwiOiJhZG1pbkBicmV3bGl0ZS5jb20iLCJuYW1lIjoiQnJld0xpdGUgQWRtaW4iLCJpYXQiOjE3OTU4NzYyNTgsImV4cCI6MjExMTIzNjI1OH0.raQilrfPI87d3teer9YXIbtUTuAdBc0Xy6jLWE14PTw
+```
+
 ## Tests
 
 ```bash
