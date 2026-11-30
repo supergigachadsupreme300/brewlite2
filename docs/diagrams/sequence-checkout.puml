@@ -47,8 +47,8 @@ else JWT và dữ liệu hợp lệ
     API --> UI : 409 Conflict (OUT_OF_STOCK)
     UI --> C : Thông báo hết hàng,\nđề nghị đổi số lượng hoặc sản phẩm
   else Tồn kho đủ
-    API -> DB : INSERT Order (status = PENDING_PAYMENT, totalAmount)\nINSERT OrderItem[]\nUPDATE Product SET stockQuantity = stockQuantity - quantity
-    API -> DB : COMMIT
+    API -> DB : INSERT Order (status = PENDING, totalAmount, stockDeducted=false)\nINSERT OrderItem[]
+    API -> DB : COMMIT (không trừ kho)
     deactivate DB
     API --> UI : 201 Created {orderId, totalAmount}
     UI --> C : Hiển thị màn hình thanh toán
@@ -108,7 +108,7 @@ else Dữ liệu hợp lệ
         PS --> API : result = SUCCESS (+ mã giao dịch)
         deactivate PS
         API -> DB : BEGIN transaction
-        API -> DB : UPDATE Payment SET status = SUCCESS\nUPDATE Order SET status = PAID
+        API -> DB : UPDATE Payment SET status = SUCCESS\nUPDATE Order SET status = PAID\nUPDATE Product SET stock = stock - quantity (decrement)
         API -> DB : COMMIT
         API --> UI : 200 OK {status = SUCCESS, paymentId, orderId}
         UI --> C : Thông báo thanh toán thành công

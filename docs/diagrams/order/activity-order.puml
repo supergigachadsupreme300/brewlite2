@@ -53,7 +53,7 @@ else (Đủ hàng)
   |Cơ sở dữ liệu (PostgreSQL)|
   :Tạo đơn hàng (status = PENDING);
   :Tạo các bản ghi OrderItem;
-  :Trừ kho nguyên tử (stock decrement);
+  :Không trừ kho (giữ nguyên tồn kho);
   |Backend (NestJS API)|
   :Commit transaction thành công;
   :Trả về orderId và thông tin đơn;
@@ -77,6 +77,7 @@ if (Giao dịch thành công?) then (Thất bại / Hết hạn)
 else (Thành công)
   |Backend (NestJS API)|
   :Cập nhật trạng thái đơn -> PAID;
+  :Trừ kho nguyên tử (stock decrement);
   |Frontend (Next.js)|
   :Hiển thị thông báo xác nhận thành công;
   |Khách hàng (Customer)|

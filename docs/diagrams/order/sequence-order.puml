@@ -41,10 +41,9 @@ loop Duyệt từng sản phẩm trong giỏ
   end
 end
 
-API -> DB: INSERT INTO "Order" (status: 'PENDING', total)
+API -> DB: INSERT INTO "Order" (status: 'PENDING', total, stockDeducted: false)
 API -> DB: INSERT INTO "OrderItem" (...)
-API -> DB: UPDATE Product SET stock = stock - quantity (decrement)
-DB --> API: Transaction COMMIT thành công
+DB --> API: Transaction COMMIT thành công (không trừ kho)
 deactivate DB
 
 API --> UI: HTTP 201 Created (Trả về orderId, status = PENDING)
@@ -61,6 +60,7 @@ alt Thanh toán thành công
   Pay -> API: Webhook / Callback xác nhận thanh toán thành công
   activate API
   API -> DB: UPDATE "Order" SET status = 'PAID'
+  API -> DB: UPDATE Product SET stock = stock - quantity (decrement)
   API --> Pay: HTTP 200 OK
   deactivate API
   Pay --> UI: Xác nhận giao dịch thành công

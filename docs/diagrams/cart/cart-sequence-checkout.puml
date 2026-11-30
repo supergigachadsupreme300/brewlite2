@@ -29,9 +29,8 @@ else JWT hợp lệ
       UI --> C: Thông báo cập nhật giỏ hàng
     else Tất cả sản phẩm hợp lệ
       API -> DB: Tính lại tổng tiền từ giá DB
-      API -> DB: INSERT Order + OrderItem
-      API -> DB: UPDATE Product.stock = stock - quantity
-      API -> DB: COMMIT TRANSACTION
+      API -> DB: INSERT Order + OrderItem (stockDeducted=false)
+      API -> DB: COMMIT TRANSACTION (không trừ kho)
       DB --> API: Order đã tạo, tồn kho cập nhật
       API -> DB: Tạo/đọc Payment theo Idempotency-Key
       alt Idempotency-Key đã được xử lý
@@ -42,7 +41,8 @@ else JWT hợp lệ
         alt Thanh toán thành công
           Pay --> API: success + transaction reference
           API -> DB: UPDATE Payment.status = SUCCESS
-          API -> DB: UPDATE Order.status theo quy tắc nghiệp vụ
+          API -> DB: UPDATE Order.status = PAID
+          API -> DB: UPDATE Product.stock = stock - quantity (decrement)
           DB --> API: Đã cập nhật
           API --> UI: 200 OK + order + payment SUCCESS
           UI --> C: Hiển thị xác nhận đơn và thanh toán
