@@ -18,6 +18,12 @@ export default function CartPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  const dispatchUpdate = () => {
+    try {
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch {}
+  };
+
   useEffect(() => {
     const userId = getCurrentUserId();
     const token = window.localStorage.getItem('token');
@@ -77,6 +83,7 @@ export default function CartPage() {
             writeCartLib(window.localStorage, items, userId);
             setCart(items);
             setLoaded(true);
+            dispatchUpdate();
             return;
           }
         } catch {}
@@ -103,6 +110,7 @@ export default function CartPage() {
       const next = updateQuantityLib(prev, index, delta);
       writeCartLib(window.localStorage, next, getCurrentUserId());
       syncServer(next);
+      dispatchUpdate();
       return next;
     });
   }, []);
@@ -112,6 +120,7 @@ export default function CartPage() {
       const next = removeItemLib(prev, index);
       writeCartLib(window.localStorage, next, getCurrentUserId());
       syncServer(next);
+      dispatchUpdate();
       return next;
     });
   }, []);
@@ -119,6 +128,7 @@ export default function CartPage() {
   const clearCart = useCallback(() => {
     setCart(clearCartLib());
     writeCartLib(window.localStorage, [], getCurrentUserId());
+    dispatchUpdate();
     const token = window.localStorage.getItem('token');
     if (token) {
       fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {

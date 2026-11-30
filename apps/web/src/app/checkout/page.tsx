@@ -69,6 +69,12 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const dispatchUpdate = () => {
+    try {
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch {}
+  };
+
   const getCartKey = () => {
     const userId = typeof window !== 'undefined' ? localStorage.getItem('userId') : null;
     return userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
@@ -120,6 +126,7 @@ export default function CheckoutPage() {
       try {
         localStorage.setItem(getCartKey(), JSON.stringify(next));
       } catch {}
+      dispatchUpdate();
       const token = localStorage.getItem('token');
       if (token) {
         fetch(`${API_BASE_URL}/cart`, {
@@ -138,6 +145,7 @@ export default function CheckoutPage() {
       try {
         localStorage.setItem(getCartKey(), JSON.stringify(next));
       } catch {}
+      dispatchUpdate();
       const token = localStorage.getItem('token');
       if (token) {
         fetch(`${API_BASE_URL}/cart`, {
@@ -155,6 +163,7 @@ export default function CheckoutPage() {
     try {
       localStorage.setItem(getCartKey(), JSON.stringify(SAMPLE_ITEMS));
     } catch {}
+    dispatchUpdate();
     const token = localStorage.getItem('token');
     if (token) {
       fetch(`${API_BASE_URL}/cart`, {
@@ -239,6 +248,7 @@ export default function CheckoutPage() {
       try {
         localStorage.removeItem(getCartKey());
       } catch {}
+      dispatchUpdate();
       // Clear server cart too
       const authToken = localStorage.getItem('token');
       if (authToken) {
@@ -337,11 +347,11 @@ export default function CheckoutPage() {
           </div>
         ) : (
           <div>
-            {cart.map((item) => {
-              const lineTotal = item.price * item.quantity;
+            {cart.map((item, idx) => {
+              const lineTotal = (item.price ?? 0) * (item.quantity ?? 0);
               return (
                 <div
-                  key={item.productId}
+                  key={`${item.productId}-${idx}`}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -351,7 +361,7 @@ export default function CheckoutPage() {
                   }}
                 >
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600 }}>{item.name}</div>
+                    <div style={{ fontWeight: 600 }}>{item.name ?? item.productId}</div>
                     <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '2px' }}>
                       Size {item.size || 'M'} • ${item.price.toFixed(2)}
                     </div>

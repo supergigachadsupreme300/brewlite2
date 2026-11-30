@@ -22,6 +22,7 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
   const [toppings, setToppings] = useState<string[]>([]);
   const [quantity, setQuantity] = useState<number>(1);
   const [added, setAdded] = useState<boolean>(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const TOPPING_OPTIONS = [
     { key: 'pearl', label: 'Trân châu đen', add: 5000 },
@@ -106,8 +107,14 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
   const finalPrice = product.price + sizeSurcharge + toppingSurcharge;
 
   const handleAddToCart = async () => {
-    if (isOutOfStock) return;
-    if (quantity > product.stock) return;
+    if (isOutOfStock) {
+      setAddError('Sản phẩm đã hết hàng.');
+      return;
+    }
+    if (quantity > product.stock) {
+      setAddError(`Số lượng vượt quá tồn kho (còn ${product.stock}).`);
+      return;
+    }
     try {
       const userId = window.localStorage.getItem('userId');
       const cartKey = userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
@@ -122,6 +129,7 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
         )
         .reduce((sum: number, item: any) => sum + (item.quantity ?? 0), 0);
       if (existingQty + quantity > product.stock) {
+        setAddError(`Không thể thêm: giỏ đã có ${existingQty}, tồn kho chỉ còn ${product.stock}.`);
         return;
       }
 
@@ -144,6 +152,10 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
         });
       }
       window.localStorage.setItem(cartKey, JSON.stringify(cart));
+      // Notify listeners (e.g. menu cart count) to refresh
+      try {
+        window.dispatchEvent(new Event('cart-updated'));
+      } catch {}
       // Sync to server if logged in
       const token = window.localStorage.getItem('token');
       if (token) {
@@ -157,6 +169,7 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
           // ignore
         }
       }
+      setAddError(null);
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
     } catch {
@@ -382,6 +395,11 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
               </strong>
             </div>
 
+            {addError && (
+              <p role="alert" style={{ color: '#c62828', fontSize: '0.8125rem', width: '100%', marginBottom: '0.5rem' }}>
+                {addError}
+              </p>
+            )}
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button
                 type="button"

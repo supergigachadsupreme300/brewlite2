@@ -104,37 +104,31 @@ export default function MenuPage() {
 
   // Đọc số lượng giỏ hàng từ localStorage (đồng bộ với phần Cart của teammate)
   useEffect(() => {
-    try {
-      const userId = window.localStorage.getItem('userId');
-     const cartKey = userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
-     const storedCart = window.localStorage.getItem(cartKey);
-      if (storedCart) {
-        const parsed = JSON.parse(storedCart);
-        if (Array.isArray(parsed)) {
-          setCartCount(parsed.reduce((sum: number, item: { quantity?: number }) => sum + (item.quantity ?? 1), 0));
+    const refreshCount = () => {
+      try {
+        const userId = window.localStorage.getItem('userId');
+        const cartKey = userId ? `brewlite_cart_${userId}` : 'brewlite_cart';
+        const storedCart = window.localStorage.getItem(cartKey);
+        if (storedCart) {
+          const parsed = JSON.parse(storedCart);
+          if (Array.isArray(parsed)) {
+            setCartCount(parsed.reduce((sum: number, item: { quantity?: number }) => sum + (item.quantity ?? 1), 0));
+            return;
+          }
         }
+        setCartCount(0);
+      } catch {
+        setCartCount(0);
       }
-    } catch {
-      // Ignored
-    }
-  }, []);
-
-  // Tải danh sách sản phẩm từ API
-  useEffect(() => {
-    fetch(`${API_BASE_URL}/products`)
-      .then((res) => {
-        if (!res.ok) throw new Error('API request failed');
-        return res.json();
-      })
-      .then((data: Product[]) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setProducts(data);
-        }
-      })
-      .catch(() => {
-        // API chưa chạy: giữ danh sách rỗng
-      })
-      .finally(() => setLoading(false));
+    };
+    refreshCount();
+    const handler = () => refreshCount();
+    window.addEventListener('cart-updated', handler);
+    window.addEventListener('storage', handler);
+    return () => {
+      window.removeEventListener('cart-updated', handler);
+      window.removeEventListener('storage', handler);
+    };
   }, []);
 
   const filteredProducts = useMemo(() => {
@@ -172,7 +166,7 @@ export default function MenuPage() {
           </p>
           <div style={{ marginTop: '1rem' }}>
             <Link
-              href="/checkout"
+              href="/cart"
               style={{
                 display: 'inline-block',
                 backgroundColor: 'var(--secondary)',
