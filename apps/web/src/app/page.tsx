@@ -131,6 +131,23 @@ export default function MenuPage() {
     };
   }, []);
 
+  // Tải danh sách sản phẩm từ API
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/products`)
+      .then((res) => {
+        if (!res.ok) throw new Error('API request failed');
+        return res.json();
+      })
+      .then((data: Product[]) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setProducts(data);
+        }
+      })
+      .catch(() => {
+        // API chưa chạy: giữ danh sách rỗng
+      });
+  }, []);
+
   const filteredProducts = useMemo(() => {
     return products.filter((item) => {
       const matchCategory =
