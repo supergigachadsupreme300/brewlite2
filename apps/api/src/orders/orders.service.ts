@@ -409,6 +409,19 @@ export class OrdersService {
         this.authService.addLoyaltyPoints(order.userId, -order.pointsEarned, `Revoke points for cancelled order ${order.id}`);
         order.pointsEarned = 0;
       }
+
+      // Cho phép dùng lại mã giảm giá cho đơn khác
+      if (order.promoCode) {
+        const userKey = order.userId || order.customerPhone?.trim();
+        if (userKey) {
+          const used = this.usedPromos.get(userKey);
+          if (used) {
+            used.delete(order.promoCode);
+            if (used.size === 0) this.usedPromos.delete(userKey);
+          }
+        }
+        order.promoCode = undefined;
+      }
     }
 
     order.status = newStatus;
