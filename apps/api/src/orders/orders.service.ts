@@ -147,10 +147,14 @@ export class OrdersService {
         throw new BadRequestException('Size phải là S, M hoặc L');
       }
 
+      const allowedToppings = new Set(['pearl', 'jelly', 'cheese', 'caramel', 'extra shot', 'extra_shot']);
       if (itemDto.toppings) {
         for (const t of itemDto.toppings) {
           if (typeof t !== 'string' || !t.trim()) {
             throw new BadRequestException('Topping không hợp lệ');
+          }
+          if (!allowedToppings.has(String(t).trim().toLowerCase())) {
+            throw new BadRequestException(`Topping không có trong danh mục: ${t}`);
           }
         }
       }

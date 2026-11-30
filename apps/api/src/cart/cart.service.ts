@@ -32,10 +32,14 @@ export class CartsService {
           `Món "${product.name}" không đủ số lượng trong kho (còn ${product.stock}, yêu cầu ${it.quantity})`,
         );
       }
+      const allowedToppings = new Set(['pearl', 'jelly', 'cheese', 'caramel', 'extra shot', 'extra_shot']);
       if (it.toppings) {
         for (const t of it.toppings) {
           if (typeof t !== 'string' || !String(t).trim()) {
             throw new BadRequestException('Topping không hợp lệ');
+          }
+          if (!allowedToppings.has(String(t).trim().toLowerCase())) {
+            throw new BadRequestException(`Topping không có trong danh mục: ${t}`);
           }
         }
       }
