@@ -164,7 +164,14 @@ export class OrdersService {
         throw new BadRequestException(`Món "${product.name}" hiện không còn bán`);
       }
 
-      const unitPrice = product.price;
+      // Tính toán giá (phụ thu size/topping) ở backend
+      const sizeSurcharge = itemDto.size === 'L' ? 8000 : itemDto.size === 'M' ? 4000 : 0;
+      const toppingSurcharge = (itemDto.toppings || []).reduce((sum, t) => {
+        const key = t.toLowerCase();
+        if (key === 'cheese' || key === 'kem cheese') return sum + 8000;
+        return sum + 5000;
+      }, 0);
+      const unitPrice = Number((product.price + sizeSurcharge + toppingSurcharge).toFixed(2));
       const lineTotal = Number((unitPrice * itemDto.quantity).toFixed(2));
       total = Number((total + lineTotal).toFixed(2));
 

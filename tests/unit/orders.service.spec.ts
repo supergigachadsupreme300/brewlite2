@@ -41,7 +41,7 @@ describe('OrdersService (Unit Tests)', () => {
       expect(order.items.length).toBe(1);
       expect(order.items[0].productName).toBe('Espresso');
       expect(order.items[0].quantity).toBe(2);
-      expect(order.total).toBe(50000); // 25000 * 2 = 50000
+      expect(order.total).toBe(58000); // (25000 + 4000) * 2 = 58000
  
       // Stock is NOT decremented on create (only when PAID)
       const stockAfterCreate = productsService.findOne('1').stock;
