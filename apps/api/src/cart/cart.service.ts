@@ -32,6 +32,13 @@ export class CartsService {
           `Món "${product.name}" không đủ số lượng trong kho (còn ${product.stock}, yêu cầu ${it.quantity})`,
         );
       }
+      if (it.toppings) {
+        for (const t of it.toppings) {
+          if (typeof t !== 'string' || !String(t).trim()) {
+            throw new BadRequestException('Topping không hợp lệ');
+          }
+        }
+      }
       return {
         productId: it.productId,
         quantity: it.quantity,

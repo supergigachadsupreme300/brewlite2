@@ -147,6 +147,14 @@ export class OrdersService {
         throw new BadRequestException('Size phải là S, M hoặc L');
       }
 
+      if (itemDto.toppings) {
+        for (const t of itemDto.toppings) {
+          if (typeof t !== 'string' || !t.trim()) {
+            throw new BadRequestException('Topping không hợp lệ');
+          }
+        }
+      }
+
       const product = this.productsService.findOne(itemDto.productId);
       if (!product) {
         throw new BadRequestException(
