@@ -102,6 +102,10 @@ jobs:
           envs: ECR_PASSWORD,ECR_REGISTRY,IMAGE_TAG
           script: |
             echo "$ECR_PASSWORD" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+            # Free disk space on the runner/EC2 host before pulling the new image
+            docker container prune -f || true
+            docker image prune -af || true
+            docker system prune -f || true
             docker pull "$ECR_REGISTRY/brewlite2:$IMAGE_TAG"
             docker stop brewlite-api || true
             docker rm brewlite-api || true
