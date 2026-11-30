@@ -162,7 +162,9 @@ export class AuthService {
     const user = this.users.find((u) => u.id === userId);
     if (!user) return;
     if (!Number.isInteger(points)) return;
-    user.loyaltyPoints += points;
+    // Không cho phép số dư âm
+    const next = user.loyaltyPoints + points;
+    user.loyaltyPoints = next < 0 ? 0 : next;
     this.loyaltyTransactions.push({
       id: `lt-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       userId,

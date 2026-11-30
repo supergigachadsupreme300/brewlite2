@@ -397,6 +397,20 @@ export class OrdersService {
       order.stockDeducted = false;
     }
 
+    // Hoàn/trừ điểm thưởng khi hủy đơn
+    if (newStatus === OrderStatus.CANCELLED) {
+      // Hoàn điểm đã redeem
+      if (order.pointsRedeemed && order.pointsRedeemed > 0 && order.userId && this.authService) {
+        this.authService.addLoyaltyPoints(order.userId, order.pointsRedeemed, `Refund points for cancelled order ${order.id}`);
+        order.pointsRedeemed = 0;
+      }
+      // Thu hồi điểm đã earn (nếu đã thanh toán)
+      if (order.pointsEarned && order.pointsEarned > 0 && order.userId && this.authService) {
+        this.authService.addLoyaltyPoints(order.userId, -order.pointsEarned, `Revoke points for cancelled order ${order.id}`);
+        order.pointsEarned = 0;
+      }
+    }
+
     order.status = newStatus;
     order.updatedAt = new Date().toISOString();
     return order;
