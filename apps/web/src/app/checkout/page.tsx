@@ -13,7 +13,7 @@ type CartItem = {
 };
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org';
 
 const SAMPLE_ITEMS: CartItem[] = [
   { productId: '1', name: 'Espresso', price: 2.5, quantity: 1, size: 'M' },

@@ -39,7 +39,7 @@ type Order = {
 };
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Chờ thanh toán',

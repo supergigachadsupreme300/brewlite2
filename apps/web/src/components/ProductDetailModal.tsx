@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Product } from '../types/product';
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org';
 
 interface ProductDetailModalProps {
   productId: string | null;
@@ -169,7 +169,7 @@ export function ProductDetailModal({ productId, onClose }: ProductDetailModalPro
       const authToken = window.localStorage.getItem('token');
       if (authToken) {
         try {
-          await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+          await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org'}/cart`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
             body: JSON.stringify({ items: cart }),

@@ -27,7 +27,7 @@ export default function CartPage() {
   useEffect(() => {
     const userId = getCurrentUserId();
     const token = window.localStorage.getItem('token');
-    const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+    const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org';
     const load = async () => {
       // Fetch product catalog to enrich cart items with name/price
       let productMap: Record<string, any> = {};
@@ -98,7 +98,7 @@ export default function CartPage() {
   const syncServer = (items: any[]) => {
     const token = window.localStorage.getItem('token');
     if (!token) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org'}/cart`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ items }),
@@ -131,7 +131,7 @@ export default function CartPage() {
     dispatchUpdate();
     const token = window.localStorage.getItem('token');
     if (token) {
-      fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/cart`, {
+      fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://brewlite2.duckdns.org'}/cart`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
