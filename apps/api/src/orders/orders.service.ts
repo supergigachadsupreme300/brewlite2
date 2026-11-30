@@ -200,11 +200,7 @@ export class OrdersService {
       }
     }
 
-    // 5. Trừ kho nguyên tử (stock decrement) trong bộ nhớ
-    for (const itemDto of dto.items) {
-      const product = this.productsService.findOne(itemDto.productId);
-      product.stock -= itemDto.quantity;
-    }
+    // 5. (Stock decrement được thực hiện khi đơn chuyển sang PAID)
 
     // 6. Áp dụng mã giảm giá (promo code)
     let discount = 0;
@@ -275,6 +271,7 @@ export class OrdersService {
           : undefined,
       paymentMethod: dto.paymentMethod,
       status: OrderStatus.PENDING,
+      stockDeducted: false,
       items: orderItems,
       total: finalTotal,
       promoCode: appliedPromo,
@@ -351,25 +348,34 @@ export class OrdersService {
 
     this.assertTransition(order.status, newStatus);
 
-    // Nếu đơn hàng bị hủy khi đang PENDING hoặc PREPARING -> hoàn lại tồn kho
-    if (newStatus === OrderStatus.CANCELLED) {
-      if (
-        order.status === OrderStatus.PENDING ||
-        order.status === OrderStatus.PAID ||
-        order.status === OrderStatus.PREPARING ||
-        order.status === OrderStatus.PAYMENT_FAILED
-      ) {
-        for (const item of order.items) {
-          try {
-            const product = this.productsService.findOne(item.productId);
-            if (product) {
-              product.stock += item.quantity;
-            }
-          } catch {
-            // bỏ qua nếu sản phẩm không tìm thấy
+    // Trừ kho khi đơn chuyển sang PAID (chỉ 1 lần)
+    if (newStatus === OrderStatus.PAID && !order.stockDeducted) {
+      for (const item of order.items) {
+        try {
+          const product = this.productsService.findOne(item.productId);
+          if (product) {
+            product.stock -= item.quantity;
           }
+        } catch {
+          // bỏ qua nếu sản phẩm không tìm thấy
         }
       }
+      order.stockDeducted = true;
+    }
+
+    // Nếu đơn hàng bị hủy -> hoàn lại tồn kho chỉ khi đã trừ kho trước đó
+    if (newStatus === OrderStatus.CANCELLED && order.stockDeducted) {
+      for (const item of order.items) {
+        try {
+          const product = this.productsService.findOne(item.productId);
+          if (product) {
+            product.stock += item.quantity;
+          }
+        } catch {
+          // bỏ qua nếu sản phẩm không tìm thấy
+        }
+      }
+      order.stockDeducted = false;
     }
 
     order.status = newStatus;

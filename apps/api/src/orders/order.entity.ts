@@ -46,6 +46,7 @@ export interface Order {
   discount?: number;
   pointsEarned?: number;
   pointsRedeemed?: number;
+  stockDeducted?: boolean;
   note?: string;
   createdAt: string;
   updatedAt: string;

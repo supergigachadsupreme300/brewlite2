@@ -32,7 +32,7 @@ describe('OrdersService (Unit Tests)', () => {
       };
 
       const order = ordersService.createOrder(dto);
-
+ 
       expect(order).toBeDefined();
       expect(order.id).toMatch(/^ORD-/);
       expect(order.status).toBe(OrderStatus.PENDING);
@@ -42,10 +42,15 @@ describe('OrdersService (Unit Tests)', () => {
       expect(order.items[0].productName).toBe('Espresso');
       expect(order.items[0].quantity).toBe(2);
       expect(order.total).toBe(50000); // 25000 * 2 = 50000
-
-      // Stock must be decremented
-      const updatedStock = productsService.findOne('1').stock;
-      expect(updatedStock).toBe(initialStock - 2);
+ 
+      // Stock is NOT decremented on create (only when PAID)
+      const stockAfterCreate = productsService.findOne('1').stock;
+      expect(stockAfterCreate).toBe(initialStock);
+ 
+      // Stock decremented when transitioning to PAID
+      ordersService.updateStatus(order.id, OrderStatus.PAID);
+      const stockAfterPaid = productsService.findOne('1').stock;
+      expect(stockAfterPaid).toBe(initialStock - 2);
     });
 
     it('rejects order when cart is empty (BR-06)', () => {
@@ -245,8 +250,9 @@ describe('OrdersService (Unit Tests)', () => {
         items: [{ productId: '2', quantity: 3 }],
       });
 
-      expect(productsService.findOne('2').stock).toBe(initialStock - 3);
-
+      // Stock is not decremented until PAID, so stock unchanged on create
+      expect(productsService.findOne('2').stock).toBe(initialStock);
+ 
       ordersService.updateStatus(order.id, OrderStatus.CANCELLED);
       expect(productsService.findOne('2').stock).toBe(initialStock);
     });
