@@ -1,5 +1,19 @@
 # Tổng hợp thay đổi (từ commit 41d12e0 đến hiện tại)
 
+## Cập nhật mới nhất (29-30/11/2026)
+- **75eb1e8** feat: chỉ trừ tồn kho khi đơn chuyển sang PAID, hoàn kho khi hủy đơn đã thanh toán.
+- **45e4f74** feat: tính toán giá đơn hàng ở backend (size/topping surcharge).
+- **ceccc10** feat: validate topping (chuỗi không rỗng) ở backend order và cart.
+- **885f6d0** feat: validate topping nằm trong danh mục (pearl, jelly, cheese, caramel, extra shot).
+- **146cffd** feat: hoàn/trừ loyalty points khi hủy đơn, không cho số dư âm.
+- **2ba2341** feat: hoàn mã giảm giá khi hủy đơn để có thể dùng lại.
+- **d50becd** feat: yêu cầu đăng nhập trước khi thêm sản phẩm vào giỏ hàng.
+- **7873806** fix: sửa lỗi syntax checkout page và thêm popup khi không thể thêm sản phẩm.
+- **0ffb4e1** fix: enrich cart items với product info khi load từ server để tránh lỗi hiển thị.
+- **93671c9** feat: đảm bảo chỉ admin mới sửa thông tin product (thêm PUT alias).
+- **48038c8** docs: cập nhật diagram (stock trừ khi PAID, không trừ khi tạo đơn).
+- **e96e4c0** docs: cập nhật diagram payment (phương thức, stock decrement, loyalty points).
+
 ## 1. Backend - Xác thực & Loyalty
 - **apps/api/src/auth/auth.service.ts**
   - `seedAdmin()`: id admin cố định theo env `ADMIN_ID` (mặc định `admin-user-id`), đọc `ADMIN_EMAIL/PASSWORD/NAME`.
