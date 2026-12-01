@@ -1,9 +1,9 @@
 // API performance test for BrewLite
 // Usage: node scripts/api-perf-test.js [baseUrl] [iterations]
-// Default baseUrl: http://localhost:3001, iterations: 10
+// Default baseUrl: https://brewlite2.duckdns.org, iterations: 10
 // Checks that every endpoint responds under 500ms.
 
-const baseUrl = process.argv[2] || 'http://localhost:3001';
+const baseUrl = process.argv[2] || 'https://brewlite2.duckdns.org';
 const iterations = parseInt(process.argv[3]) || 10;
 const THRESHOLD_MS = 500;
 
@@ -105,9 +105,9 @@ async function main() {
     orderId = data.id;
   });
 
-  // 8. GET /orders (order history)
-  await timeFetch('GET /orders', async () => {
-    const r = await fetch(`${baseUrl}/orders`, { headers: authHeaders });
+  // 8. GET /orders/mine (order history)
+  await timeFetch('GET /orders/mine', async () => {
+    const r = await fetch(`${baseUrl}/orders/mine`, { headers: authHeaders });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
   });
 
