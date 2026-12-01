@@ -17,19 +17,20 @@ skinparam NoteBorderColor #B8860B
 hide empty methods
 
 enum PaymentMethod <<enumeration>> {
-  WALLET
   CARD
+  MOMO
+  BANK_TRANSFER
 }
 
 enum PaymentStatus <<enumeration>> {
-  PENDING
   SUCCESS
   FAILED
 }
 
 enum OrderStatus <<enumeration>> {
-  PENDING_PAYMENT
+  PENDING
   PAID
+  PAYMENT_FAILED
   CANCELLED
 }
 
@@ -108,7 +109,7 @@ note bottom of Payment
   Ràng buộc nghiệp vụ (UC-PAY-01, PAY-FR-03/07/10):
   - amount luôn lấy từ Order.totalAmount, không nhận từ client.
   - idempotencyKey là duy nhất: cùng key không tạo giao dịch logic mới.
-  - Mỗi Order có tối đa 1 Payment SUCCESS; các lần FAILED/PENDING trước đó dùng key khác.
+  - Mỗi Order có tối đa 1 Payment SUCCESS; các lần FAILED trước đó dùng key khác.
   - SUCCESS => Order = PAID; FAILED => Order không đổi sang PAID.
   - Không lưu số thẻ, CVV hay mật khẩu thanh toán (PAY-NFR-06).
 end note

@@ -4,7 +4,7 @@ skinparam classAttributeIconSize 0
 skinparam linetype ortho
 
 enum Role {
-  USER
+  CUSTOMER
   ADMIN
 }
 
@@ -27,10 +27,8 @@ enum OrderStatus {
 }
 
 enum PaymentStatus {
-  PENDING
   SUCCESS
   FAILED
-  REFUNDED
 }
 
 class Product {

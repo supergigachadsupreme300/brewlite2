@@ -67,7 +67,7 @@ if (Tồn kho đủ cho mọi dòng hàng?) then (đủ hàng)
   |NestJS API|
   :Tính tạm tính, áp khuyến mãi (nếu hợp lệ)\nvà xác định totalAmount;
   |Database|
-  :Tạo Order (PENDING_PAYMENT) và OrderItem;\nTrừ Product.stockQuantity;\nCOMMIT;
+  :Tạo Order (PENDING) và OrderItem;\nTrừ Product.stockQuantity;\nCOMMIT;
 else (hết hàng)
   :ROLLBACK;
   |Next.js UI|
@@ -164,7 +164,7 @@ if (Kết quả thanh toán?) then (SUCCESS)
   :Hiển thị thông báo thanh toán thành công\nvà thông tin đơn hàng;
 else (FAILED)
   |Database|
-  :Cập nhật Payment = FAILED;\nOrder giữ PENDING_PAYMENT;
+  :Cập nhật Payment = FAILED;\nOrder giữ PENDING;
   |NestJS API|
   :Trả response thất bại;
   |Next.js UI|

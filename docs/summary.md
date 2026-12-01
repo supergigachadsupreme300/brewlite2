@@ -53,7 +53,7 @@
 
 ## 3. Các phần còn thiếu ở cấp assignment
 
-- Kiểm thử E2E: thư mục tests/e2e/ còn trống, chưa có test end-to-end từ menu đến xác nhận đơn.
+- Kiểm thử E2E: `tests/e2e/order-flow.spec.ts` đã có và pass cùng bộ test.
 - Cơ sở dữ liệu: orders/payments vẫn in-memory; chưa có migration Prisma (chỉ products được seed qua docker init.sql).
 - CI/CD: chưa có bước migration an toàn trong CD; chưa build/push image web.
 - Triển khai production: chưa có URL production, release/tag, release notes, video demo, Sprint Review/Retrospective.

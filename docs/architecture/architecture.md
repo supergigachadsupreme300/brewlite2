@@ -20,12 +20,13 @@ Backend chạy trên NestJS, tổ chức theo module/domain để chia logic the
 
 - auth / login
 - products / menu
-- product detail
 - cart
 - orders
-- order history
 - payments
+- promos
 - common / configuration
+
+Các trang frontend như chi tiết sản phẩm và lịch sử đơn hàng được xử lý ở tầng web, không phải module backend riêng.
 
 Cách tổ chức này giúp:
 
@@ -34,7 +35,7 @@ Cách tổ chức này giúp:
 - dễ bảo trì và mở rộng tính năng mới;
 - phù hợp với mô hình modular monolith.
 
-### 1.3 Dữ liệu – PostgreSQL và migration
+### 1.3 Dữ liệu – PostgreSQL mục tiêu và trạng thái hiện tại
 
 PostgreSQL được chọn làm hệ thống lưu trữ dữ liệu chính. Với dữ liệu đặt hàng, thanh toán và trạng thái đơn hàng, PostgreSQL phù hợp nhờ:
 
@@ -44,6 +45,8 @@ PostgreSQL được chọn làm hệ thống lưu trữ dữ liệu chính. Vớ
 - phù hợp để tích hợp migration và schema versioning.
 
 Quy trình migration phải được quản lý rõ ràng theo version để đảm bảo schema và source code luôn đồng bộ.
+
+Trạng thái hiện tại: backend MVP đang dùng các store in-memory cho products, auth, orders, payments, cart và promos; Prisma schema/migration PostgreSQL là nền tảng mục tiêu và chưa được kết nối trong runtime.
 
 ### 1.4 Dịch vụ thanh toán mô phỏng
 
@@ -164,12 +167,11 @@ Deployment diagram phía trên phản ánh kiến trúc triển khai mục tiêu
 
 ## 6. Trạng thái hiện tại của hệ thống
 
-- Backend NestJS cung cấp các module: auth, products, orders, payments, health check.
+- Backend NestJS cung cấp các module: auth, products, cart, orders, payments, promos, health check.
 - Frontend Next.js cung cấp các trang: menu, chi tiết sản phẩm, giỏ hàng, đăng nhập, đặt đơn, thanh toán, lịch sử đơn.
-- Unit tests, integration tests và E2E tests được đặt trong 	ests/.
-- CI/CD pipeline: quality gate (lint, test, build), build Docker image, push lên Amazon ECR, deploy lên Amazon EC2, smoke test và rollback.
-- Database sử dụng PostgreSQL với Prisma; seed dữ liệu sản phẩm có sẵn.
+- Unit tests, integration tests và E2E tests được đặt trong tests/.
+- CI/CD pipeline: workflow .github/workflows/ci-cd.yml gồm quality gate (lint, test, build), build Docker image, push lên Amazon ECR, deploy lên Amazon EC2, smoke test và rollback (mục tiêu/triển khai khi có secrets phù hợp).
+- Dữ liệu runtime hiện tại dùng in-memory stores; Prisma schema PostgreSQL là nền tảng mục tiêu/chuẩn bị triển khai. Seed sản phẩm có sẵn trong memory và trong docker/postgres/init.sql.
 - Health endpoint: GET /health.
-- Frontend production: Vercel (https://brewlite2.vercel.app).
-- Backend production: Amazon EC2 + Nginx + Let's Encrypt (https://brewlite2.duckdns.org).
+- Triển khai production AWS/Vercel là mục tiêu/kế hoạch; hiện chưa xác nhận đã provision tài nguyên production.
 

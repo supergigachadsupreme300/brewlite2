@@ -13,35 +13,28 @@ hide empty methods
 
 enum Role <<enumeration>> {
   CUSTOMER
-  STAFF
-  MANAGER
   ADMIN
 }
 
 enum OrderStatus <<enumeration>> {
-  PENDING_PAYMENT
-  PAID
-  CANCELLED
   PENDING
-  PROCESSING
+  PAID
   PREPARING
   READY
   COMPLETED
   PAYMENT_FAILED
+  CANCELLED
 }
 
 enum PaymentMethod <<enumeration>> {
-  WALLET
   CARD
   MOMO
   BANK_TRANSFER
 }
 
 enum PaymentStatus <<enumeration>> {
-  PENDING
   SUCCESS
   FAILED
-  REFUNDED
 }
 
 enum DiscountType <<enumeration>> {
@@ -210,7 +203,7 @@ note bottom of Payment
   Ràng buộc nghiệp vụ:
   - amount luôn lấy từ Order.totalAmount (backend quyết định).
   - Mỗi Order có tối đa 1 Payment ở trạng thái SUCCESS.
-  - Một Order có thể có nhiều Payment: các lần FAILED/PENDING trước đó (khác idempotencyKey).
+  - Một Order có thể có nhiều Payment: các lần FAILED trước đó (khác idempotencyKey).
   - Không lưu số thẻ, CVV hay mật khẩu thanh toán.
 end note
 

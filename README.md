@@ -1,18 +1,18 @@
 # BrewLite
 
-BrewLite is a coffee ordering and in-store checkout application planned for a lightweight modular monolith architecture. This repository is organized to support parallel frontend and backend development, local Docker-based orchestration, and deployment preparation for AWS EC2.
+BrewLite là ứng dụng đặt hàng cà phê và thanh toán tại quầy, được lên kế hoạch theo kiến trúc modular monolith nhẹ. Repository này được tổ chức để hỗ trợ phát triển frontend và backend song song, điều phối local bằng Docker và chuẩn bị triển khai lên AWS EC2.
 
-## Technology Stack
+## Công nghệ sử dụng
 
 - Frontend: Next.js + TypeScript
 - Backend: NestJS + TypeScript
 - Database: PostgreSQL
 - ORM: Prisma-ready
-- Containerization: Docker and Docker Compose
+- Containerization: Docker và Docker Compose
 - CI: GitHub Actions
-- Infrastructure target: AWS EC2 + ECR + EBS + Nginx + CloudWatch
+- Hạ tầng mục tiêu: AWS EC2 + ECR + EBS + Nginx + CloudWatch
 
-## Repository Structure
+## Cấu trúc repository
 
 ```text
 brewlite/
@@ -39,7 +39,7 @@ brewlite/
 │   └── e2e/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml
+│       └── ci-cd.yml
 ├── docker-compose.yml
 ├── .env.example
 ├── .gitignore
@@ -47,15 +47,15 @@ brewlite/
 └── package.json
 ```
 
-## Prerequisites
+## Yêu cầu trước khi chạy
 
 - Node.js 20+
 - npm 10+
-- Docker Desktop or Docker Engine
+- Docker Desktop hoặc Docker Engine
 - Docker Compose v2
-- PostgreSQL client (optional for manual checks)
+- PostgreSQL client (tùy chọn, để kiểm tra thủ công)
 
-## Install Dependencies
+## Cài đặt dependencies
 
 ```bash
 npm install
@@ -63,15 +63,15 @@ npm install --workspace @brewlite/web
 npm install --workspace @brewlite/api
 ```
 
-## Environment Configuration
+## Cấu hình môi trường
 
-Copy the sample environment file and adjust values as needed:
+Sao chép file môi trường mẫu và điều chỉnh giá trị cần thiết:
 
 ```bash
 cp .env.example .env
 ```
 
-Key values include:
+Các giá trị chính bao gồm:
 
 - `NEXT_PUBLIC_API_URL`
 - `API_PORT`
@@ -82,9 +82,9 @@ Key values include:
 - `POSTGRES_PASSWORD`
 - `JWT_SECRET`
 
-Do not commit real secrets or private keys to the repository.
+Không commit secret hoặc private key thực tế vào repository.
 
-## Run Locally
+## Chạy local
 
 ### Frontend
 
@@ -98,21 +98,23 @@ npm run dev:web
 npm run dev:api
 ```
 
-### Full local stack with Docker Compose
+### Full stack local bằng Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-The stack includes:
+Stack bao gồm:
 
-- `web` on `http://localhost:3000`
-- `api` on `http://localhost:3001`
-- `db` on `localhost:5432`
+- `web` tại `http://localhost:3000`
+- `api` tại `http://localhost:3001`
+- `db` tại `localhost:5432`
 
-## Database and Prisma
+## Database và Prisma
 
-If Prisma is enabled in the backend, keep schema and migrations under `apps/api/prisma` and run:
+MVP hiện lưu dữ liệu runtime trong bộ nhớ. PostgreSQL và Prisma được chuẩn bị như tầng lưu trữ mục tiêu (`apps/api/prisma/schema.prisma`, `docker/postgres/init.sql`) nhưng chưa được kết nối trong runtime của API.
+
+Nếu Prisma được bật trong backend, giữ schema và migration trong `apps/api/prisma` và chạy:
 
 ```bash
 cd apps/api
@@ -120,15 +122,15 @@ npx prisma migrate dev
 npx prisma generate
 ```
 
-## Health Check
+## Health check
 
-The API exposes a health endpoint:
+API cung cấp endpoint kiểm tra trạng thái:
 
 ```bash
 curl http://localhost:3001/health
 ```
 
-## Lint, Test, and Build
+## Lint, Test và Build
 
 ```bash
 npm run lint
@@ -136,113 +138,114 @@ npm run test
 npm run build
 ```
 
-## GitHub Actions CI
+## GitHub Actions CI/CD
 
-The repository includes a CI workflow at `.github/workflows/ci.yml` that runs in order:
+Repository có workflow tại `.github/workflows/ci-cd.yml`, chạy theo thứ tự:
 
 1. Install
 2. Lint
 3. Unit test
 4. Build
 
-This workflow runs on push and pull request events with a standard Node.js 20 setup.
+Workflow này chạy trên push và pull request với Node.js 20.
 
-## Full stack with Docker (recommended)
+## Toàn bộ stack bằng Docker (khuyến nghị)
 
-Run the complete stack (web + API + PostgreSQL, with seeded data):
+Chạy toàn bộ stack (web + API + PostgreSQL, có dữ liệu seed):
 
 ```bash
 docker compose up --build -d
 ```
 
-Services:
+Dịch vụ:
+
 - Web: http://localhost:3000
 - API: http://localhost:3001 (health: http://localhost:3001/health)
 - Database: localhost:5432 (user: brewlite, password: brewlite, db: brewlite)
 
-The database is seeded automatically on first run with 9 products via `docker/postgres/init.sql`.
+Database được seed tự động ở lần chạy đầu với sản phẩm qua `docker/postgres/init.sql`. Lưu ý: runtime API hiện lưu dữ liệu trong bộ nhớ; việc seed PostgreSQL chuẩn bị cho tầng lưu trữ mục tiêu.
 
-Stop the stack:
+Dừng stack:
 
 ```bash
 docker compose down
 ```
 
-Reset the database (remove volume):
+Reset database (xóa volume):
 
 ```bash
 docker compose down -v
 ```
 
-## Authentication
+## Xác thực
 
-- Register/login at http://localhost:3000/login
-- JWT is stored in `localStorage` (`token` / `brewlite_jwt`) and sent as `Bearer` token.
-- Required for: placing orders, viewing order history, payments.
-- Menu and product detail remain public.
+- Đăng ký/đăng nhập tại http://localhost:3000/login
+- JWT được lưu trong `localStorage` (`token` / `brewlite_jwt`) và gửi dưới dạng Bearer token.
+- Bắt buộc cho: đặt đơn, xem lịch sử đơn, thanh toán.
+- Menu và chi tiết sản phẩm vẫn public.
 
-## Test accounts (seeded)
+## Tài khoản test (seeded)
 
-On startup the API seeds the following accounts (override via env `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`):
+Khi khởi động, API seed các tài khoản sau (có thể override qua env `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`):
 
-| Role | Email | Password | Notes |
-|------|-------|----------|-------|
-| Admin | `admin@brewlite.com` | `admin123` | Full admin rights (manage products, orders, promos) |
-| Customer | `customer@brewlite.com` | `customer123` | Seeded with 7 orders covering all statuses |
+| Role | Email | Password | Ghi chú |
+|------|-------|----------|---------|
+| Admin | `admin@brewlite.com` | `admin123` | Quyền admin đầy đủ (quản lý sản phẩm, đơn, promo) |
+| Customer | `customer@brewlite.com` | `customer123` | Seed với 7 đơn bao phủ mọi trạng thái |
 
-The customer account comes with orders in every state for testing the order state machine:
+Tài khoản customer có đơn ở mọi trạng thái để test state machine:
 `PENDING`, `PAID`, `PREPARING`, `READY`, `COMPLETED`, `PAYMENT_FAILED`, `CANCELLED`.
 
-Admin token for API testing (long-lived, see `.env` `ADMIN_TOKEN`):
+Admin token để test API (long-lived, xem `.env` `ADMIN_TOKEN`):
 ```
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi11c2VyLWlkIiwiZW1haWwiOiJhZG1pbkBicmV3bGl0ZS5jb20iLCJuYW1lIjoiQnJld0xpdGUgQWRtaW4iLCJpYXQiOjE3OTU4NzYyNTgsImV4cCI6MjExMTIzNjI1OH0.raQilrfPI87d3teer9YXIbtUTuAdBc0Xy6jLWE14PTw
 ```
 
-## Tests
+## Kiểm thử
 
 ```bash
-npm run test          # all backend tests (unit + integration)
+npm run test          # toàn bộ backend tests (unit + integration)
 npm run lint          # lint web + api
 npm run build         # build web + api
 ```
 
-## Deploy (AWS EC2 + ECR)
+## Triển khai (AWS EC2 + ECR) — kế hoạch mục tiêu
 
-See `docs/deployment.md` for the full plan. Summary:
+Xem `docs/deployment.md` để biết kế hoạch đầy đủ. Đây là mục tiêu triển khai, không phải môi trường production đã được provision. Tóm tắt:
 
 1. Build & push image:
    ```bash
    docker build -t <ecr_registry>/brewlite:<sha> ./apps/api
    docker push <ecr_registry>/brewlite:<sha>
    ```
-2. On EC2 (SSH):
+2. Trên EC2 (SSH):
    ```bash
    docker pull <ecr_registry>/brewlite:<sha>
    docker stop brewlite-api || true
    docker rm brewlite-api || true
    docker run -d --name brewlite-api -p 3001:3001 --env-file /opt/brewlite/.env <ecr_registry>/brewlite:<sha>
    ```
-3. Verify: `curl http://<host>:3001/health`
+3. Kiểm tra: `curl http://<host>:3001/health`
 
-CI/CD: `.github/workflows/ci.yml` (install → lint → test → build) and `.github/workflows/cd.yml` (quality gate → build/push image → deploy → smoke test → rollback).
+CI/CD: `.github/workflows/ci-cd.yml` (install → lint → test → build) và `.github/workflows/ci-cd.yml` (quality gate → build/push image → deploy → smoke test → rollback).
 
 ## Rollback
 
-- Re-deploy a previous image tag from ECR:
+- Deploy lại image tag trước đó từ ECR:
   ```bash
   docker stop brewlite-api && docker rm brewlite-api
   docker run -d --name brewlite-api -p 3001:3001 --env-file /opt/brewlite/.env <ecr_registry>/brewlite:<previous_sha>
   ```
-- Or revert to the last known good Git commit and rebuild.
-- Restore PostgreSQL from EBS snapshot if needed.
+- Hoặc revert về commit Git đã biết là ổn định và build lại.
+- Khôi phục PostgreSQL từ EBS snapshot nếu cần.
 
-## Update and Rollback
+## Cập nhật và rollback
 
-- Update application versions via versioned Git commits and pull requests.
-- Use a stable `main` branch and feature branches.
-- Roll back by checking out the last known good commit or deploying a previous image tag from ECR.
-- Keep database backups for PostgreSQL persistent volumes and apply restoration procedures before production cutover.
+- Cập nhật phiên bản ứng dụng qua commit Git có version và pull request.
+- Dùng nhánh `main` ổn định và feature branch.
+- Roll back bằng cách checkout commit ổn định gần nhất hoặc deploy image tag trước đó từ ECR.
+- Giữ backup database cho PostgreSQL persistent volumes và áp dụng quy trình khôi phục trước khi cutover production.
 
-## Notes
+## Ghi chú
 
-This repository currently contains the required organizational structure and project skeleton. Any production application code, business logic, and detailed framework-specific implementations should be retained in their existing source locations and aligned with the structure above without changing original behavior.
+Repository này hiện chứa cấu trúc tổ chức và skeleton dự án cần thiết. Mọi production application code, business logic và implementation chi tiết theo framework nên được giữ ở vị trí source hiện có và đồng bộ với cấu trúc trên mà không thay đổi hành vi gốc.
